@@ -57,3 +57,7 @@ If you ran it manually, execute:
 ```bash
 docker compose down
 ```
+
+## Troubleshooting
+
+If you encounter any runtime errors or dependency issues with the underlying Wan2GP application, please refer to the official [Wan2GP Troubleshooting Guide](https://github.com/deepbeepmeep/Wan2GP/blob/main/docs/TROUBLESHOOTING.md) for solutions.
