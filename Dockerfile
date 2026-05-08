@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV TORCH_CUDA_ARCH_LIST="12.1"
 ENV FORCE_CUDA="1"
 ENV CUDA_HOME=/usr/local/cuda
-ENV PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+ENV PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True,max_split_size_mb:512"
 ENV PYTHONPATH="${PYTHONPATH}:/app"
 
 # 1. System Deps + FFmpeg 4
@@ -49,6 +49,9 @@ RUN sed -i 's/rembg\[gpu\]/rembg/g' requirements.txt && \
     sed -i '/decord/d' requirements.txt && \
     sed -i '/taichi/d' requirements.txt && \
     pip install --no-cache-dir -r requirements.txt
+
+# 8. Missing dependencies (smplfitter) per upstream issue #1203
+RUN pip install https://github.com/deepbeepmeep/smplfitter/releases/download/v0.2.10/smplfitter-0.2.10-py3-none-any.whl
 
 EXPOSE 7860
 CMD ["python", "wgp.py", "--listen", "0.0.0.0"]

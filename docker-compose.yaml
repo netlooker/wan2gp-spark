@@ -7,6 +7,7 @@ services:
     container_name: wan2gp
     tty: true                # Forces the terminal to show progress bars
     stdin_open: true         # Keeps the interactive pipe open
+    shm_size: '8gb'          # Required to prevent shared memory exhaustion on high-res videos
 
     deploy:
       resources:
@@ -36,7 +37,7 @@ services:
       - CUDA_MODULE_LOADING=EAGER
       - CUDA_DEVICE_MAX_CONNECTIONS=1
       # Crucial for video diffusion to prevent memory fragmentation
-      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:512
 
       # --- System Performance ---
       - OMP_NUM_THREADS=20
