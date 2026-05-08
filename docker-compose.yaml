@@ -1,0 +1,65 @@
+services:
+  wan2gp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: wan2gp-spark:latest
+    container_name: wan2gp
+    tty: true                # Forces the terminal to show progress bars
+    stdin_open: true         # Keeps the interactive pipe open
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+    ports:
+      - "7860:7860"
+
+    # OVERRIDE: Pointing directly to the correct Gradio script
+    command: [
+      "python", "wgp.py", 
+      "--listen", 
+      "--profile", "3",      # Optimizes for your high-VRAM DGX memory
+      "--fp16",              # Ensures maximum compatibility with Blackwell kernels
+      "--attention", "sdpa", # Uses the stable PyTorch attention
+      "--verbose", "2"       # Keeps those logs visible so you can see progress
+    ]
+
+    environment:
+      # --- Grace-Blackwell Unified Memory Optimizations ---
+      - CUDA_MANAGED_FORCE_DEVICE_ALLOC=1
+      - CUDA_CACHE_MAXSIZE=4294967296
+      - CUDA_MODULE_LOADING=EAGER
+      - CUDA_DEVICE_MAX_CONNECTIONS=1
+      # Crucial for video diffusion to prevent memory fragmentation
+      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+      # --- System Performance ---
+      - OMP_NUM_THREADS=20
+      - TORCH_COMPILE_DISABLE=1
+
+      # --- Wan2GP Specific ---
+      - TORCH_CUDA_ARCH_LIST=12.1
+      - FORCE_CUDA=1
+
+    volumes:
+      # DO NOT UNCOMMENT the models line yet! 
+      # An empty host folder will overwrite the Python submodules we just built.
+      # Let the UI boot first, then we can sync the downloaded weights safely.
+      # - ./models:/app/models
+
+      # Persistent storage for generated videos
+      - ./outputs:/app/outputs
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7860/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 300s # Generous buffer for first-time GB10 kernel compilation
+      retries: 3
+
+    restart: unless-stopped
